@@ -35,8 +35,8 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 // Environment vars
-const MONGODB_URI = process.env.MONGODB_URI;
-const MAINTENANCE_MODE = process.env.MAINTENANCE_MODE === 'false';
+const MONGODB_URI = process.env.TOMBOXN_MONGODB_URI || process.env.MONGODB_URI;
+const MAINTENANCE_MODE = process.env.MAINTENANCE_MODE === 'true';
 const SECRET_KEY = process.env.MAINTENANCE_SECRET_KEY || 'default_secret_key';
 
 // Use  middlewares
@@ -145,7 +145,7 @@ app.use(
     resave: false,
     saveUninitialized: false,
     store: MongoStore.create({
-      mongoUrl: process.env.MONGODB_URI || 'mongodb://localhost/my-app',
+      mongoUrl: MONGODB_URI,
       ttl: 24 * 60 * 60, // 1 day
     }),
     cookie: {
@@ -304,7 +304,7 @@ app.use((req, res, next) => {
 
 // Call this function after the server starts
 app.listen(port, '0.0.0.0', async () => {
-  console.log(`Server running at http://0.0.0.0:${port}`);
+  console.log(`Server running at http://0.0.0:${port}`);
   console.log('Environment:', process.env.NODE_ENV);
   try {
     await connectToDatabase();
