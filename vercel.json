@@ -3,7 +3,14 @@
   "builds": [
     {
       "src": "server/server.js",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "node_modules/**",
+          "client/**",
+          "public/**"
+        ]
+      }
     },
     {
       "src": "client/**",
