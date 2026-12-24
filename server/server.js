@@ -2,7 +2,6 @@ const express = require('express');
 const session = require('express-session');
 const cookieParser = require('cookie-parser');
 const path = require('path');
-const MongoStore = require('connect-mongo');
 const fs = require('fs');
 const crypto = require('crypto');
 const dotenv = require('dotenv');
@@ -10,7 +9,7 @@ const dotenv = require('dotenv');
 // load env vars
 dotenv.config();
 
-// Import  api funcs and stuff
+// Import api funcs and stuff
 const connectDB = require('./functions/api/config/database');
 const authRoutes = require('./functions/api/routes/auth');
 const pageRoutes = require('./functions/api/routes/pages');
@@ -39,7 +38,7 @@ const MONGODB_URI = process.env.TOMBOXN_MONGODB_URI || process.env.MONGODB_URI;
 const MAINTENANCE_MODE = process.env.MAINTENANCE_MODE === 'true';
 const SECRET_KEY = process.env.MAINTENANCE_SECRET_KEY || 'default_secret_key';
 
-// Use  middlewares
+// Use middlewares
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -141,13 +140,9 @@ app.use(async (req, res, next) => {
 // session config
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || 'your-secret-key',
+    secret: process.env.SESSION_SECRET || process.env.JWT_SECRET || 'your-secret-key',
     resave: false,
     saveUninitialized: false,
-    store: MongoStore.create({
-      mongoUrl: MONGODB_URI,
-      ttl: 24 * 60 * 60, // 1 day
-    }),
     cookie: {
       secure: process.env.NODE_ENV === 'production',
       httpOnly: true,
@@ -181,7 +176,6 @@ app.use('/api', userStatusRoutes);
 app.use('/api', currencyRoutes);
 app.use('/api', searchUsersRoutes);
 app.use('/api/catalog', catalogRoutes);
-
 
 app.use('/api/avatar', avatarRoutes);
 
@@ -223,15 +217,15 @@ app.get('/game/players/:id', (req, res) => {
 });
 
 app.post('/moderation/filtertext', (req, res) => {
-  const { text } = req.body; // Extract 'text' from the request body
+  const { text } = req.body;
 
-  const whiteText = text; // Original posted text
+  const whiteText = text;
 
   const response = {
     message: '',
     success: true,
     data: {
-      white: whiteText, // Can represent the original text or censored version
+      white: whiteText,
       black: whiteText,
     },
   };
@@ -246,25 +240,13 @@ app.post('/api/verify-secret-key', (req, res) => {
     res.cookie(
       'maintenanceBypass',
       encryptedKey,
-
       { httpOnly: true, maxAge: 24 * 60 * 60 * 1000, sameSite: 'strict' }
-    ); // Set cookie for 24 hours
+    );
     res.json({ success: true });
   } else {
     res.json({ success: false });
   }
 });
-
-/* const uploadsDir = process.env.NODE_ENV === 'production' 
-  ? '/var/data/uploads'  // Render's persistent storage path
-  : path.join(__dirname, '../uploads');
-
-
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
- */
-//app.use('/uploads', express.static(uploadsDir));
 
 async function resetUserIdsIfNeeded() {
   try {
@@ -279,7 +261,7 @@ async function resetUserIdsIfNeeded() {
   }
 }
 
-//  404 handler
+// 404 handler
 app.use((req, res, next) => {
   if (MAINTENANCE_MODE) {
     const bypassCookie = req.cookies.maintenanceBypass;
